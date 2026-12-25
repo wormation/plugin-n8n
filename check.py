@@ -13,9 +13,9 @@ def check_release(tag):
     version = tomllib.loads(Path("manifest.toml").read_text())["version"]
     if tag != f"v{version}":
         raise SystemExit("Tag must match manifest.toml")
-    # The icon-only patch retains the initial release's reviewed API scope.
+    # The icon-only patches retain the initial release's reviewed API scope.
     blocked, restricted = set(), set()
-    if tag in {"v0.1.0", "v0.1.1"}:
+    if tag in {"v0.1.0", "v0.1.1", "v0.1.2"}:
         blocked = {
             "importPackage",
             "importPackageSelection",

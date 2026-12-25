@@ -201,7 +201,9 @@ def exercise(call):
     (listed,) = call("PluginService/ListPlugins")["plugins"]
     grants = [dict(o, approved=True) for o in listed["operations"]]
     glyph = listed["customIcon"]
-    assert glyph["viewBox"] == "0 0 64 64" and len(glyph["children"]) == 4
+    assert glyph["viewBox"] == "0 0 64 64"
+    assert glyph["attrs"]["stroke"] == "#F04B60"
+    assert [child["tag"] for child in glyph["children"]] == ["path"] + ["circle"] * 4
     types = {t["type"]: t for t in call("FlowService/ListNodeTypes")["types"]}
     assert all(types[k]["customIcon"] == glyph for k in kinds.values())
     print("Verified package icon and all", len(kinds), "node icons")
