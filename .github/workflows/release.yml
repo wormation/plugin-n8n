@@ -1,0 +1,23 @@
+name: Release n8n plugin
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed API coverage for this tag
+        run: python3 check.py --release "$GITHUB_REF_NAME"
+  installed:
+    needs: coverage
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: installed
+    permissions:
+      contents: write
+    uses: wormation/plugin-release-action/.github/workflows/release.yml@97bca9720ae4b14fca1d9114e6a8bbf05b12967a # v1.15.0

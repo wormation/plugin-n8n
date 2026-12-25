@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Find failed runs",
+    "kind": "n8n.api",
+    "config": {"resource":"execution","operation":"getExecutions","status":"error","filterWorkflowId":"{{ $json.workflowId }}","startedAfter":"{{ $json.since }}","limit":25,"includeData":false,"redactExecutionData":true}
+  },
+  {
+    "name": "Inspect each run",
+    "kind": "n8n.api",
+    "config": {"resource":"execution","operation":"getExecution","executionId":"{{ $json.id }}"}
+  },
+  {
+    "name": "Review versions",
+    "kind": "n8n.api",
+    "config": {"resource":"workflow","operation":"getWorkflowHistory","workflowId":"{{ $json.id }}"}
+  },
+  {
+    "name": "Publish one reviewed version after confirmation",
+    "kind": "n8n.api",
+    "config": {"resource":"workflow","operation":"publishWorkflow","workflowId":"{{ $json.workflowId }}","versionId":"{{ $json.versionId }}"}
+  },
+  {
+    "name": "Check after a bounded Wait",
+    "kind": "n8n.api",
+    "config": {"resource":"workflow","operation":"getWorkflowPublicationStatus","workflowId":"{{ $json.workflowId }}"}
+  },
+  {
+    "name": "Preview an order upsert",
+    "kind": "n8n.tables",
+    "config": {"resource":"row","operation":"upsertDataTableRow","dataTableId":"{{ $json.tableId }}","columnName":"order","condition":"eq","matchValue":"{{ $json.order }}","data":"{{ $json.changes }}","dryRun":true,"returnData":true}
+  },
+  {
+    "name": "Start a session",
+    "kind": "n8n.agents",
+    "config": {"resource":"agent","operation":"runAgent","agentId":"{{ $json.agentId }}","message":"Summarize the order."}
+  },
+  {
+    "name": "Continue with the same published agent",
+    "kind": "n8n.agents",
+    "config": {"resource":"agent","operation":"runAgent","agentId":"{{ $json.agentId }}","sessionId":"{{ $json.sessionId }}","message":"Which items are delayed?"}
+  }
+]

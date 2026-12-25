@@ -1,0 +1,7 @@
+/target/
+/node_modules/
+/.venv/
+/dist/
+__pycache__/
+plugin.wasm
+*.wormation-plugin

@@ -1,0 +1,75 @@
+name: Check n8n plugin
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: 0.9.9
+          enable-cache: false
+      - name: Check OpenAPI digest, mappings, lookup projections and examples
+        run: |
+          uv run --python 3.13 extract.py
+          python3 catalog.py
+          python3 check.py
+      - id: build
+        uses: wormation/plugin-release-action@97bca9720ae4b14fca1d9114e6a8bbf05b12967a # v1.15.0
+      - name: Validate guest and run component fixtures
+        env:
+          RUSTUP_TOOLCHAIN: 1.99.0
+        run: |
+          rustup component add clippy rustfmt
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          uv run plugin_lab.py manifest
+          uv run plugin_lab.py test cases.py
+          python3 verify.py "${{ steps.build.outputs.bundle-path }}" "${{ steps.build.outputs.bundle-sha256 }}"
+      - name: Smoke test against disposable n8n 3.7.6
+        if: github.event_name != 'pull_request'
+        run: |
+          uv run --python 3.13 --with playwright==1.66.1 playwright install --with-deps chromium
+          uv run --python 3.13 live.py
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: wormation/wormation
+          ref: 3e50b84a08841943430a87f6e63c5f693a4cdf1a # v0.64.0
+          path: core
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Prepare disposable tenant and isolated fixture transport
+        working-directory: core
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_BUILD_JOBS: '2'
+        run: |
+          npm install --global pnpm@12.23.0
+          pnpm install --frozen-lockfile
+          cargo build --locked -p wormation-server -p wormation-worker
+          python3 -B crates/plugin-host/fixtures/mock_worker.py
+      - name: Install, discover and exercise all declared lookups and actions
+        env:
+          BUNDLE: ${{ steps.build.outputs.bundle-path }}
+        run: |
+          python3 -Bu installed.py "$BUNDLE" --host core --stock
+          python3 -Bu stock.py "$BUNDLE" --host core
+          python3 -Bu installed.py "$BUNDLE" --host core --all
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: n8n-candidate
+          path: ${{ steps.build.outputs.bundle-path }}
+          if-no-files-found: error
