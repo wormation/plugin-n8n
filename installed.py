@@ -200,9 +200,12 @@ def exercise(call):
     call("PluginService/SetPluginActivation", **activation)
     (listed,) = call("PluginService/ListPlugins")["plugins"]
     grants = [dict(o, approved=True) for o in listed["operations"]]
-    (desc,) = [
-        t for t in call("FlowService/ListNodeTypes")["types"] if t["type"] == kind
-    ]
+    glyph = listed["customIcon"]
+    assert glyph["viewBox"] == "0 0 64 64" and len(glyph["children"]) == 4
+    types = {t["type"]: t for t in call("FlowService/ListNodeTypes")["types"]}
+    assert all(types[k]["customIcon"] == glyph for k in kinds.values())
+    print("Verified package icon and all", len(kinds), "node icons")
+    desc = types[kind]
     schema = json.loads(desc["configSchemaJson"])
     assert [f["name"] for f in schema["fields"] if f["name"] != "credential"][:2] == [
         "resource",

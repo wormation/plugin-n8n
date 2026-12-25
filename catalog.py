@@ -1071,11 +1071,14 @@ def generate(out, write):
 id = "n8n"
 version = "{version}"
 protocol = "0.3.0"
-icon = "workflow"
+icon = "plugin:route"
 hosts = []
 hosts_from_credentials = true
 tenant_hosts = true
 kinds = {kinds}
+
+[icons]
+route = "icons/route.svg"
 
 [[credential_types]]
 id = "connection"

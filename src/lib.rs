@@ -165,7 +165,7 @@ impl Guest for N8n {
                         &label["n8n · ".len()..]
                     )
                 },
-                icon: "workflow".into(),
+                icon: "plugin:route".into(),
                 inputs: vec!["main".into()],
                 outputs: vec!["main".into()],
                 dynamic_outputs: false,
@@ -233,7 +233,10 @@ mod tests {
     #[test]
     fn validate_exported_forms() {
         let mut ids = std::collections::BTreeSet::new();
-        for &(kind, _, schema) in FORMS {
+        for descriptor in N8n::descriptors() {
+            assert_eq!(descriptor.icon, "plugin:route");
+            let kind = descriptor.kind.as_str();
+            let schema = &descriptor.config_schema;
             let mut form: Value = serde_json::from_str(schema).unwrap();
             let routes = form
                 .as_object_mut()

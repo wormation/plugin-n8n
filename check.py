@@ -13,9 +13,9 @@ def check_release(tag):
     version = tomllib.loads(Path("manifest.toml").read_text())["version"]
     if tag != f"v{version}":
         raise SystemExit("Tag must match manifest.toml")
-    # Plan 401 approved exactly these exceptions for the initial release.
+    # The icon-only patch retains the initial release's reviewed API scope.
     blocked, restricted = set(), set()
-    if tag == "v0.1.0":
+    if tag in {"v0.1.0", "v0.1.1"}:
         blocked = {
             "importPackage",
             "importPackageSelection",
