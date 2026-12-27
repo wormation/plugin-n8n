@@ -4,12 +4,12 @@ Select an **n8n API** connection, choose a **Resource** and **Operation**, then
 pick a record or map its ID from an incoming item. The default **n8n** node
 lists workflows. It makes one request per input unless you opt into more pages.
 
-[Download v0.1.2](https://github.com/wormation/plugin-n8n/releases/tag/v0.1.2) ·
+[Download v1.0.0](https://github.com/wormation/plugin-n8n/releases/tag/v1.0.0) ·
 [Operation and scope matrix](OPERATIONS.md) ·
 [Example node configurations](examples.json) · [Build and verification](#development)
 
 The plugin has 221 actions across ten node types. Sixteen actions support
-specific variants only. Version 0.1.2 excludes [six operations](#compatibility).
+specific variants only. Version 1.0.0 excludes [six operations](#compatibility).
 The plugin uses the Public API. It does not expose a generic
 request, a webhook trigger or a way to run arbitrary workflows.
 
@@ -21,7 +21,7 @@ request, a webhook trigger or a way to run arbitrary workflows.
    log streaming, promotions, agents and policy operations can depend on the
    installed version, license, feature flags and administrator privileges.
 2. Find `wormation/plugin-n8n` in the Marketplace, or verify the release
-   digest and upload `n8n-0.1.2.wormation-plugin` to a test tenant. Then
+   digest and upload `n8n-1.0.0.wormation-plugin` to a test tenant. Then
    review its requested operations, approve **n8n API** and enable the version.
    The release package is unsigned. Approve only the `choices:<field>` lookups
    you want to use. Keep existing flows pinned when installing a newer version.
@@ -110,6 +110,44 @@ between steps. Confirm writes yourself after inspecting their targets.
   ID and an execution ID; keep the agent ID available separately. Tools needing approval
   prevent the run. Check whether a run started before retrying a timeout.
 
+## Policy rules and project execution limits
+
+Both features require an n8n license. The examples illustrate the request
+format. Replace the sample identifiers and review the target before confirming
+a write. Community Edition rejects these operations even with the right scopes.
+
+### Node and credential policies → Rules
+
+Enter the array directly. The plugin adds the `rules` key. This example denies
+one type by name:
+
+```json
+[{"id":"rule-1","action":"deny","selector":{"kind":"name","value":"demo"}}]
+```
+
+Give each rule a nonempty string `id`. Set `selector.kind` to `name` or
+`package` and `selector.value` to the corresponding nonempty type or package
+name. Credential policies also support `extends`. Use `allow` or `deny` for
+`action`. Only instance policies and policy documents also accept `delegate`.
+Read the latest version before replacing a policy.
+
+### Execution limits → Set project limit → Payload
+
+Choose the project in **Project ID**. Enter one complete JSON object without
+a `payload` wrapper. To set a project-specific limit of 100 runs per day:
+
+```json
+{"source":"project","periodUnit":"day","maxExecutions":100}
+```
+
+Choose `day`, `week` or `month`. Include `maxExecutions` as an integer from
+1 to 2147483647 or explicit JSON `null`. To assign an existing limit policy
+instead, supply only `source` and the policy's UUID:
+
+```json
+{"source":"policy","policyId":"12345678-1234-4234-8234-123456789012"}
+```
+
 ## Inputs and outputs
 
 * For workflow creates and updates supply name, nodes, connections and
@@ -138,6 +176,11 @@ between steps. Confirm writes yourself after inspecting their targets.
   JSON, strings, variables or workflow definitions. Use n8n credential references.
 
 ## Compatibility
+
+**Upgrading from v0.1.2:** v1.0.0 adds field help across the ten forms.
+The same 221 operations, configuration keys, defaults and permissions apply.
+Keep the previous version enabled for pinned flows. Activate v1.0.0, review
+the draft upgrade, select the connection and test before publishing.
 
 The pinned [OpenAPI document](https://n8n-openapi-dfb.pages.dev/v1/openapi.yml)
 identifies API 1.1.1 and n8n 3.7.6. `extract.py` checks the SHA-256 digest,
@@ -256,6 +299,6 @@ first response into the second model request. The two runs had the same
 session ID and distinct execution IDs. Only the model responses were scripted.
 Project and promotion provider lists and LDAP settings returned 403
 on the test instance. Licensed LDAP and SSO updates and promotion flows still
-need live verification. `python3 check.py --release v0.1.2` checks the exact
+need live verification. `python3 check.py --release v1.0.0` checks the exact
 set of exclusions and restricted variants accepted for this version. Later
 tags require full coverage unless a new scope is explicitly reviewed.

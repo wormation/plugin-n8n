@@ -57,6 +57,94 @@ for line in Path("wire.jsonl").read_text().splitlines():
         obj = {"id": "abc"}
     test(op, f["config"], [step], {"items": [obj]}, f["kind"])
 
+    # Exercise the documented inputs independently of the frozen sample values.
+    if "rules" in f["config"]:
+        rules = [
+            {
+                "id": "rule-1",
+                "action": "deny",
+                "selector": {"kind": "name", "value": "demo"},
+            }
+        ]
+        config = dict(f["config"], rules=json.dumps(rules))
+        test(
+            op + " rules example",
+            config,
+            [dict(step, expect_json=dict(f["body"], rules=rules))],
+            {"items": [obj]},
+            f["kind"],
+        )
+        if op == "putNodeTypeInstancePolicy":
+            for label, value in [
+                ("malformed", "["),
+                ("wrapped", json.dumps({"rules": rules})),
+                (
+                    "credential-only selector",
+                    json.dumps(
+                        [dict(rules[0], selector={"kind": "extends", "value": "demo"})]
+                    ),
+                ),
+                (
+                    "missing selector value",
+                    json.dumps([dict(rules[0], selector={"kind": "name"})]),
+                ),
+            ]:
+                test(
+                    label + " rules",
+                    dict(config, rules=value),
+                    [],
+                    failed("rules"),
+                    f["kind"],
+                )
+        if op.endswith("ProjectPolicy"):
+            delegated = [dict(rules[0], action="delegate")]
+            test(
+                op + " rejects delegate",
+                dict(config, rules=json.dumps(delegated)),
+                [],
+                failed("rules"),
+                f["kind"],
+            )
+    if op == "putProjectExecutionLimit":
+        limit = {"source": "project", "periodUnit": "day", "maxExecutions": 100}
+        assigned = {
+            "source": "policy",
+            "policyId": "12345678-1234-4234-8234-123456789012",
+        }
+        for label, body in [
+            ("project", limit),
+            ("policy", assigned),
+            ("null", dict(limit, maxExecutions=None)),
+        ]:
+            test(
+                label + " limit example",
+                dict(f["config"], payload=json.dumps(body)),
+                [dict(step, expect_json=body)],
+                {"items": [obj]},
+                f["kind"],
+            )
+        for label, value in [
+            ("malformed", "{"),
+            ("wrapped", json.dumps({"payload": limit})),
+            ("mixed sources", json.dumps(dict(limit, policyId=assigned["policyId"]))),
+            ("zero", json.dumps(dict(limit, maxExecutions=0))),
+        ]:
+            test(
+                label + " limit",
+                dict(f["config"], payload=value),
+                [],
+                failed("payload"),
+                f["kind"],
+            )
+    if op in ("getNodeTypeInstancePolicy", "getProjectExecutionLimit"):
+        test(
+            op + " ignores hidden writes",
+            dict(f["config"], rules="[", payload="{"),
+            [step],
+            {"items": [obj]},
+            f["kind"],
+        )
+
 workflow = {
     "resource": "workflow",
     "operation": "getWorkflow",

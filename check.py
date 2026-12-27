@@ -6,16 +6,24 @@ import re
 import tomllib
 from pathlib import Path
 
-from catalog import BLOCKED, RESTRICTED, ROWS, build
+from catalog import (
+    BLOCKED,
+    LIMIT_EXAMPLE,
+    POLICY_EXAMPLE,
+    RESTRICTED,
+    ROWS,
+    RULES_EXAMPLE,
+    build,
+)
 
 
 def check_release(tag):
     version = tomllib.loads(Path("manifest.toml").read_text())["version"]
     if tag != f"v{version}":
         raise SystemExit("Tag must match manifest.toml")
-    # The icon-only patches retain the initial release's reviewed API scope.
+    # The icon patches and v1.0.0 field help retain the reviewed API scope.
     blocked, restricted = set(), set()
-    if tag in {"v0.1.0", "v0.1.1", "v0.1.2"}:
+    if tag in {"v0.1.0", "v0.1.1", "v0.1.2", "v1.0.0"}:
         blocked = {
             "importPackage",
             "importPackageSelection",
@@ -76,9 +84,38 @@ for row in wire:
     assert ("idempotency-key" in row["headers"]) == any(
         p[0] == "header" for p in contract["params"]
     ), op
+readme = Path("README.md").read_text()
 for kind, (_, form) in forms.items():
     fields = {i["name"]: i for i in form["fields"]}
     assert {"credential", "baseUrl", "apiKey", "api_key"}.isdisjoint(fields)
+    for key, field in fields.items():
+        if field["type"] == "code":
+            assert field.get("description", "").strip(), (kind, key)
+    if kind in ("n8n.policies", "n8n.limits"):
+        if kind == "n8n.policies":
+            field = fields["rules"]
+            examples = [RULES_EXAMPLE]
+            operations = {
+                prefix + target + suffix
+                for target in ("NodeType", "CredentialType")
+                for prefix, suffix in (
+                    ("put", "InstancePolicy"),
+                    ("put", "ProjectPolicy"),
+                    ("create", "PolicyDocument"),
+                    ("update", "PolicyDocument"),
+                )
+            }
+        else:
+            field = fields["payload"]
+            examples = [LIMIT_EXAMPLE, POLICY_EXAMPLE]
+            operations = {"putProjectExecutionLimit"}
+        assert set(field["showIf"]["operation"]) == operations
+        assert field["type"] == "code" and field["required"] and "default" not in field
+        assert field["expression"] and field["jsonTemplate"]
+        assert field["placeholder"] == examples[0]
+        for example in examples:
+            assert example in field["description"] and example in readme
+            json.loads(example)
     for key, route in form.get("lookups", {}).items():
         parents = re.findall(r"\{(\w+)\}", route["path"])
         parents.extend(

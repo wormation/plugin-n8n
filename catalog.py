@@ -233,6 +233,106 @@ HELP = {
     "connectionPort": "LDAP port, usually 636 for TLS or 389 for StartTLS.",
     "tagIds": 'Array of tag references, e.g. [{"id":"abc"}]. An empty array removes all tags.',
 }
+# Key these by node and final field name. Changing a description inside add()
+# can split a shared field and change the configuration key in saved flows.
+RULES_EXAMPLE = (
+    '[{"id":"rule-1","action":"deny","selector":{"kind":"name","value":"demo"}}]'
+)
+LIMIT_EXAMPLE = '{"source":"project","periodUnit":"day","maxExecutions":100}'
+POLICY_EXAMPLE = '{"source":"policy","policyId":"12345678-1234-4234-8234-123456789012"}'
+SOURCE_HELP = (
+    "Copy the reviewed preview’s source object: environmentId, branchName and "
+    "commitSha (40 or 64 lowercase hex characters)."
+)
+REFERENCE_HELP = 'Up to 500 files, e.g. [{"path":"guide.md","content":"Steps"}]. For binary files add "isBinary":true.'
+AGENT_HELP = "Use an agent configuration object. Set model and credential to the model name and n8n credential ID. Keep secrets in n8n."
+FIELD_HELP = {
+    "policies": {
+        "rules": (
+            f"Enter a JSON array, e.g. {RULES_EXAMPLE}. The plugin adds the rules key. "
+            "Use nonempty strings for id and selector.value. Set selector.kind to name "
+            "or package (credentials also accept extends). Set action to allow or deny. "
+            "Instance policies and policy documents also accept delegate; direct project "
+            "policies do not. Requires an n8n license."
+        ),
+        "attachments": 'Replace the attachment list, e.g. [{"policyId":"demo","priority":1,"isFloor":false}]. Use a policy ID, integer priority and boolean floor flag.',
+        "version": "Read the current version before writing. After a conflict, review the latest changes first.",
+        "scopeId": "Enter the ID of the scope whose policy attachments you want to manage.",
+    },
+    "limits": {
+        "payload": (
+            "Enter one JSON object. Set Project ID separately. "
+            f"For a project limit: {LIMIT_EXAMPLE}. Use day, week or month and "
+            "an integer from 1 to 2147483647 or null. "
+            f"To use an existing policy: {POLICY_EXAMPLE}. Replace policyId with its UUID. "
+            "Keep the two sets of keys separate. Requires an n8n license."
+        ),
+        "projectIds": 'Enter 1–100 project IDs as a JSON array, e.g. ["a","b"], or choose one project above.',
+        "projectIdsUnassignExecutionLimitPolicyProjects": "Enter comma-separated project IDs or choose one assigned project above.",
+        "maxExecutions": "Maximum runs per period. Enter a whole number from 1 to 2147483647.",
+        "maxExecutionsUpdateExecutionLimitPolicy": "Enter a whole number from 1 to 2147483647 or leave blank to keep the current limit.",
+    },
+    "api": {
+        "statusStopManyExecutions": 'Choose one or more states from queued, running and waiting, e.g. ["queued","waiting"].',
+        "mapDefinition": "Map whole workflow properties from input. Leave off to preserve embedded n8n expressions.",
+        "loadWorkflow": "Use the latest saved workflow when retrying the execution.",
+        "ignoreDataSizeLimit": "The plugin’s 2 MiB response limit still applies.",
+    },
+    "tables": {
+        "filter": 'Use a JSON object. For rows, supply a condition such as {"type":"and","filters":[{"columnName":"order","condition":"eq","value":42}]} or use the column fields.',
+        "index": "Position of the column in the table, starting at zero.",
+    },
+    "agents": {
+        "config": AGENT_HELP,
+        "configUpdateAgent": AGENT_HELP,
+        "tools": "Supply the tools object from an n8n agent definition. Use credential references only.",
+        "references": REFERENCE_HELP,
+        "referencesUpdateSkill": REFERENCE_HELP,
+        "baseConfigHash": "Use the configuration hash of the agent version you started editing.",
+        "skillHash": "Copy the hash of the skill you reviewed before updating it.",
+        "configHash": "Copy the configuration hash of the reviewed agent version.",
+    },
+    "projects": {
+        "relations": 'List users and project roles, e.g. [{"userId":"demo","role":"project:editor"}].',
+        "select": 'JSON array of folder fields to return, e.g. ["id","name"].',
+        "filter": 'JSON object of folder criteria, e.g. {"name":"Orders"}.',
+        "icon": 'Use type emoji or icon and its value, e.g. {"type":"emoji","value":"📦"}. Color is optional.',
+        "customTelemetryTags": 'JSON array of string pairs, e.g. [{"key":"team","value":"orders"}].',
+        "value": "Variable values can appear in flow history. Store secrets in credentials.",
+    },
+    "access": {
+        "scopes": 'JSON array of permission names, e.g. ["workflow:read"].',
+        "projectIds": 'JSON array of project IDs for the role mapping, e.g. ["demo"].',
+        "reassignRoleSlug": "Role slug to assign to users of the role being removed.",
+    },
+    "instance": {
+        "fileNames": 'Select at least one source control item by ID and type, e.g. [{"id":"demo","type":"workflow"}].',
+        "additionalOptions": 'Choose audit categories and an inactivity threshold, e.g. {"categories":["nodes"],"daysAbandonedWorkflow":30}.',
+    },
+    "promotions": {
+        "expectedSource": SOURCE_HELP,
+        "expectedSourceContinueApplyPackage": SOURCE_HELP,
+        "expectedSourceContinueApplyProjectSelection": SOURCE_HELP,
+        "keys": "Enter a JSON array of 1–50 change keys from the preview.",
+        "config": 'Provider settings, e.g. {"schemaVersion":1,"baseUrl":"https://git.example.org"}. Omit tokens.',
+        "remote": 'Git remote, e.g. {"schemaVersion":1,"remoteUrl":"git@git.example.org:team/flows.git"}.',
+        "settings": 'Use {"schemaVersion":1,"branchName":"main"} or {"schemaVersion":1,"baseBranchName":"main","createBranchOnPromotion":true}.',
+        "workflowIds": 'JSON array of workflow IDs to promote, e.g. ["demo"].',
+        "folderIds": 'JSON array of folder IDs to promote, e.g. ["demo"].',
+        "credentialIds": 'JSON array of n8n credential IDs, e.g. ["demo"]. Keep credential values out of the flow.',
+        "commitSha": "Copy the full commit hash from the reviewed source.",
+    },
+    "settings": {
+        "redactionEnforcement": 'Minimum redaction for executions, e.g. {"floor":"production"}. Choose off, production or all.',
+        "authenticationContextClassReference": "JSON array of authentication context strings from your OIDC provider.",
+        "mapping": "Map email, firstName, lastName, userPrincipalName, emailVerified and n8nInstanceRole to SAML attribute names. Supply n8nProjectRoles as an array of names.",
+        "signatureConfig": 'Set the XML signature prefix and location, e.g. {"prefix":"ds","location":{"reference":"/*","action":"append"}}. Actions: before, after, prepend, append.',
+        "subscribedEvents": "JSON array of event names to send to this log destination.",
+        "circuitBreaker": 'Use nonnegative integers for the failure threshold and window, e.g. {"maxFailures":5,"failureWindow":60}.',
+        "tracesSampleRate": "Fraction of traces to sample, from 0 to 1.",
+        "ignoreSSL": "Disables certificate verification for the n8n identity provider. Leave off for trusted connections.",
+    },
+}
 DEFAULTS = {
     "returnData": True,
     "limit": 25,
@@ -1021,6 +1121,22 @@ def build_form(group, entries):
         )
     for f in fields.values():
         f["showIf"]["operation"] = list(dict.fromkeys(f["showIf"]["operation"]))
+        if f["name"] == "keepPage":
+            f["description"] = (
+                "Keep the page and its paging metadata together instead of returning each record separately."
+            )
+        if f["showIf"].get("mapDefinition") == ["true"]:
+            f["description"] = (
+                "Map the entire workflow property from input, e.g. " + f["placeholder"]
+            )
+    for key, description in FIELD_HELP[group].items():
+        fields[key]["description"] = description
+    if group == "policies":
+        fields["rules"]["placeholder"] = RULES_EXAMPLE
+    elif group == "limits":
+        fields["payload"]["placeholder"] = LIMIT_EXAMPLE
+    elif group == "projects":
+        fields["select"]["placeholder"] = '["id","name"]'
     form = {
         "fields": selectors + [fields[k] for k in sorted(fields, key=priority)],
         "lookups": {k: routes[k] for k in fields if k in routes},
